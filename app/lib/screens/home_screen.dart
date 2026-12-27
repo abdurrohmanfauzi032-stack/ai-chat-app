@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
@@ -7,8 +8,9 @@ import '../providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/message_bubble.dart';
-import '../widgets/sidebar.dart';
 import 'settings_screen.dart';
+
+enum _WorkspaceTab { chat, library }
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,30 +21,16 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _scrollController = ScrollController();
-  bool _desktopSidebarOpen = true;
+  final _searchController = TextEditingController();
+  _WorkspaceTab _activeTab = _WorkspaceTab.chat;
+  String _searchQuery = '';
   int _lastMessageCount = 0;
 
-  static const _suggestions = [
-    (
-      icon: Icons.lightbulb_outline_rounded,
-      title: 'Jelaskan konsep',
-      prompt: 'Jelaskan perbedaan REST API dan SSE secara sederhana',
-    ),
-    (
-      icon: Icons.code_rounded,
-      title: 'Bantu ngoding',
-      prompt: 'Buat contoh endpoint FastAPI CRUD sederhana dengan Python',
-    ),
-    (
-      icon: Icons.school_outlined,
-      title: 'Ringkas materi',
-      prompt: 'Berikan ringkasan materi PostgreSQL dan relasi foreign key',
-    ),
-    (
-      icon: Icons.edit_note_rounded,
-      title: 'Susun ide',
-      prompt: 'Bantu buatkan 3 poin kesimpulan laporan tugas aplikasi AI Chat',
-    ),
+  static const _quickTopics = [
+    'Jelaskan perbedaan REST API dan SSE',
+    'Contoh endpoint FastAPI CRUD sederhana',
+    'Ringkasan relasi tabel PostgreSQL',
+    'Tips membuat UI Flutter responsif',
   ];
 
   @override
@@ -52,13 +40,14 @@ class _HomeScreenState extends State<HomeScreen> {
       final auth = context.read<AuthProvider>();
       final chat = context.read<ChatProvider>();
       chat.attachApi(auth.api);
-      chat.loadConversations(selectFirst: true);
+      chat.loadConversations(selectFirst: false);
     });
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -79,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final newTitle = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Ganti Judul Percakapan'),
+        title: const Text('Ganti Judul Sesi'),
         content: TextField(
           controller: controller,
           autofocus: true,
@@ -107,8 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Hapus Percakapan?'),
-        content: Text('Percakapan "${conv.title}" akan dihapus permanen.'),
+        title: const Text('Hapus Sesi?'),
+        content: Text('Sesi "${conv.title}" akan dihapus permanen.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -129,166 +118,633 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Widget _buildSidebar({required bool closeDrawerOnTap}) {
-    final auth = context.watch<AuthProvider>();
-    final chat = context.watch<ChatProvider>();
-
-    return ChatSidebar(
-      user: auth.user,
-      conversations: chat.conversations,
-      activeConversationId: chat.activeConversation?.id,
-      isLoading: chat.isLoadingList,
-      onNewChat: () async {
-        await chat.createConversation();
-        if (closeDrawerOnTap && mounted) {
-          Navigator.of(context).pop();
-        }
-      },
-      onSelectConversation: (id) async {
-        await chat.selectConversation(id);
-        if (closeDrawerOnTap && mounted) {
-          Navigator.of(context).pop();
-        }
-      },
-      onRenameConversation: _showRenameDialog,
-      onDeleteConversation: _confirmDelete,
-      onOpenSettings: () {
-        if (closeDrawerOnTap) {
-          Navigator.of(context).pop();
-        }
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const SettingsScreen()),
-        );
-      },
-      onLogout: () async {
-        chat.clear();
-        await auth.logout();
-      },
-    );
-  }
-
-  Widget _buildWelcomeState({
+  Widget _buildTopNav({
     required bool isDesktop,
-    required String userName,
+    required AuthProvider auth,
     required ChatProvider chat,
   }) {
-    final firstName = userName.trim().split(' ').first;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 740),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  gradient: AppTheme.brandGradient,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primary.withOpacity(0.35),
-                      blurRadius: 28,
-                      offset: const Offset(0, 10),
+    final initial = (auth.user?.name.isNotEmpty == true)
+        ? auth.user!.name[0].toUpperCase()
+        : '?';
+
+    return Container(
+      height: 62,
+      padding: EdgeInsets.symmetric(horizontal: isDesktop ? 22 : 12),
+      decoration: const BoxDecoration(
+        color: AppTheme.sidebar,
+        border: Border(bottom: BorderSide(color: AppTheme.border)),
+      ),
+      child: Row(
+        children: [
+          // Brand
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              gradient: AppTheme.brandGradient,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              color: Colors.white,
+              size: 17,
+            ),
+          ),
+          if (isDesktop) ...[
+            const SizedBox(width: 10),
+            const Text(
+              'AI Workspace',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.textPrimary,
+              ),
+            ),
+          ],
+
+          const Spacer(),
+
+          // Segmented Top Tabs: Workspace | Riwayat
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _navTab(
+                  icon: Icons.forum_outlined,
+                  label: 'Obrolan',
+                  active: _activeTab == _WorkspaceTab.chat,
+                  onTap: () => setState(() => _activeTab = _WorkspaceTab.chat),
+                ),
+                _navTab(
+                  icon: Icons.grid_view_rounded,
+                  label: isDesktop
+                      ? 'Riwayat (${chat.conversations.length})'
+                      : '${chat.conversations.length}',
+                  active: _activeTab == _WorkspaceTab.library,
+                  onTap: () {
+                    setState(() => _activeTab = _WorkspaceTab.library);
+                    chat.loadConversations();
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const Spacer(),
+
+          // New Session button
+          if (isDesktop)
+            OutlinedButton.icon(
+              onPressed: () async {
+                await chat.createConversation();
+                if (mounted) {
+                  setState(() => _activeTab = _WorkspaceTab.chat);
+                }
+              },
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Sesi Baru'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.textPrimary,
+                side: const BorderSide(color: AppTheme.border),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            )
+          else
+            IconButton(
+              tooltip: 'Sesi Baru',
+              icon: const Icon(Icons.add_box_outlined),
+              onPressed: () async {
+                await chat.createConversation();
+                if (mounted) {
+                  setState(() => _activeTab = _WorkspaceTab.chat);
+                }
+              },
+            ),
+
+          const SizedBox(width: 8),
+
+          // Profile Popup Menu
+          PopupMenuButton<String>(
+            tooltip: auth.user?.email ?? 'Akun',
+            onSelected: (value) async {
+              if (value == 'settings') {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                );
+              } else if (value == 'logout') {
+                chat.clear();
+                await auth.logout();
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem<String>(
+                enabled: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      auth.user?.name ?? 'Pengguna',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      auth.user?.email ?? '',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.textMuted,
+                      ),
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.auto_awesome_rounded,
-                  size: 32,
-                  color: Colors.white,
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem<String>(
+                value: 'settings',
+                child: Row(
+                  children: [
+                    Icon(Icons.settings_outlined, size: 18),
+                    SizedBox(width: 10),
+                    Text('Pengaturan Server'),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                'Halo, ${firstName.isEmpty ? 'Selamat Datang' : firstName}!',
-                style: TextStyle(
-                  fontSize: isDesktop ? 28 : 23,
-                  fontWeight: FontWeight.w800,
-                  color: AppTheme.textPrimary,
-                  letterSpacing: -0.4,
+              const PopupMenuItem<String>(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout_rounded, size: 18),
+                    SizedBox(width: 10),
+                    Text('Keluar'),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Ada yang bisa saya bantu hari ini? Semua sesi tersimpan otomatis di Neon PostgreSQL.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.textMuted,
-                  height: 1.5,
+            ],
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: AppTheme.accentCyan.withOpacity(0.18),
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: AppTheme.accentCyan,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
                 ),
               ),
-              const SizedBox(height: 28),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                alignment: WrapAlignment.center,
-                children: _suggestions.map((item) {
-                  return SizedBox(
-                    width: isDesktop ? 340 : double.infinity,
-                    child: Material(
-                      color: AppTheme.card,
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => chat.sendMessage(item.prompt),
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppTheme.border),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primary.withOpacity(0.14),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(
-                                  item.icon,
-                                  size: 18,
-                                  color: AppTheme.accentCyan,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.title,
-                                      style: const TextStyle(
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      item.prompt,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppTheme.textMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _navTab({
+    required IconData icon,
+    required String label,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? AppTheme.card : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+          border: active ? Border.all(color: AppTheme.border) : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: active ? AppTheme.accentCyan : AppTheme.textMuted,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: active ? AppTheme.textPrimary : AppTheme.textMuted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChatView({
+    required bool isDesktop,
+    required AuthProvider auth,
+    required ChatProvider chat,
+  }) {
+    if (chat.isLoadingMessages) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // Center-stage hero composer when empty (Perplexity / Raycast style)
+    if (chat.messages.isEmpty) {
+      final firstName = (auth.user?.name ?? '').trim().split(' ').first;
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Apa yang ingin Anda bahas, ${firstName.isEmpty ? 'teman' : firstName}?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: isDesktop ? 32 : 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.6,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Tampilan baru fokus dokumen • Jawaban streaming Gemini & tersimpan di Neon PostgreSQL',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    color: AppTheme.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 26),
+                ChatInput(
+                  enabled: true,
+                  isStreaming: chat.isStreaming,
+                  isDesktop: isDesktop,
+                  isHeroMode: true,
+                  onSend: (text) => chat.sendMessage(text),
+                ),
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: _quickTopics.map((topic) {
+                    return ActionChip(
+                      label: Text(
+                        topic,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppTheme.textPrimary,
                         ),
                       ),
+                      backgroundColor: AppTheme.surface,
+                      side: const BorderSide(color: AppTheme.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      onPressed: () => chat.sendMessage(topic),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Active editorial Q&A thread
+    return Column(
+      children: [
+        // Active session sub-header bar
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 10,
+          ),
+          decoration: const BoxDecoration(
+            color: AppTheme.bg,
+            border: Border(bottom: BorderSide(color: AppTheme.border)),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      chat.activeConversation?.title ?? 'Sesi Aktif',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textMuted,
+                      ),
                     ),
+                  ),
+                  if (chat.activeConversation != null) ...[
+                    IconButton(
+                      tooltip: 'Ganti Judul',
+                      icon: const Icon(Icons.edit_outlined, size: 17),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () =>
+                          _showRenameDialog(chat.activeConversation!),
+                    ),
+                    IconButton(
+                      tooltip: 'Hapus Sesi',
+                      icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () =>
+                          _confirmDelete(chat.activeConversation!),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 16 : 12,
+                  vertical: 8,
+                ),
+                itemCount: chat.messages.length,
+                itemBuilder: (context, index) {
+                  final msg = chat.messages[index];
+                  final isLast = index == chat.messages.length - 1;
+                  return MessageBubble(
+                    message: msg,
+                    streamingStatus: isLast ? chat.statusText : null,
+                    onRetry: isLast && msg.isError && msg.retryable
+                        ? () => chat.retryLastMessage()
+                        : null,
                   );
-                }).toList(),
+                },
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isDesktop ? 16 : 12,
+                  8,
+                  isDesktop ? 16 : 12,
+                  14,
+                ),
+                child: ChatInput(
+                  enabled: true,
+                  isStreaming: chat.isStreaming,
+                  isDesktop: isDesktop,
+                  onSend: (text) => chat.sendMessage(text),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLibraryView({
+    required double maxWidth,
+    required ChatProvider chat,
+  }) {
+    final filtered = _searchQuery.isEmpty
+        ? chat.conversations
+        : chat.conversations
+            .where((c) =>
+                c.title.toLowerCase().contains(_searchQuery.toLowerCase()))
+            .toList();
+
+    final crossAxisCount = maxWidth >= 1040
+        ? 3
+        : maxWidth >= 680
+            ? 2
+            : 1;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Perpustakaan Riwayat',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textPrimary,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          'Semua sesi percakapan tersimpan aman di Neon PostgreSQL',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppTheme.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      await chat.createConversation();
+                      if (mounted) {
+                        setState(() => _activeTab = _WorkspaceTab.chat);
+                      }
+                    },
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Sesi Baru'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _searchController,
+                onChanged: (v) => setState(() => _searchQuery = v.trim()),
+                decoration: InputDecoration(
+                  hintText: 'Cari judul percakapan...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: chat.isLoadingList && chat.conversations.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : filtered.isEmpty
+                        ? Center(
+                            child: Text(
+                              _searchQuery.isEmpty
+                                  ? 'Belum ada sesi tersimpan.\nMulai dari tab Obrolan!'
+                                  : 'Tidak ada sesi yang cocok.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppTheme.textMuted,
+                                fontSize: 14,
+                              ),
+                            ),
+                          )
+                        : GridView.builder(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              crossAxisSpacing: 14,
+                              mainAxisSpacing: 14,
+                              mainAxisExtent: 128,
+                            ),
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) {
+                              final conv = filtered[index];
+                              final isActive =
+                                  conv.id == chat.activeConversation?.id;
+                              final dateStr = DateFormat('dd MMM yyyy • HH:mm')
+                                  .format(conv.updatedAt.toLocal());
+
+                              return Material(
+                                color: AppTheme.card,
+                                borderRadius: BorderRadius.circular(16),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () async {
+                                    await chat.selectConversation(conv.id);
+                                    if (mounted) {
+                                      setState(() =>
+                                          _activeTab = _WorkspaceTab.chat);
+                                    }
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: isActive
+                                            ? AppTheme.accentCyan
+                                                .withOpacity(0.6)
+                                            : AppTheme.border,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.article_outlined,
+                                              size: 18,
+                                              color: isActive
+                                                  ? AppTheme.accentCyan
+                                                  : AppTheme.textMuted,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                conv.title,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 14.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppTheme.textPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                            PopupMenuButton<String>(
+                                              iconSize: 18,
+                                              onSelected: (v) {
+                                                if (v == 'rename') {
+                                                  _showRenameDialog(conv);
+                                                } else if (v == 'delete') {
+                                                  _confirmDelete(conv);
+                                                }
+                                              },
+                                              itemBuilder: (_) => const [
+                                                PopupMenuItem(
+                                                  value: 'rename',
+                                                  child: Text('Ganti Judul'),
+                                                ),
+                                                PopupMenuItem(
+                                                  value: 'delete',
+                                                  child: Text('Hapus'),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              dateStr,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: AppTheme.textMuted,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            if (isActive)
+                                              const Text(
+                                                'Aktif',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: AppTheme.accentCyan,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
               ),
             ],
           ),
@@ -304,7 +760,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (chat.messages.length != _lastMessageCount || chat.isStreaming) {
       _lastMessageCount = chat.messages.length;
-      _scrollToBottom();
+      if (_activeTab == _WorkspaceTab.chat) {
+        _scrollToBottom();
+      }
     }
 
     return LayoutBuilder(
@@ -312,155 +770,29 @@ class _HomeScreenState extends State<HomeScreen> {
         final isDesktop = constraints.maxWidth >= 820;
 
         return Scaffold(
-          appBar: AppBar(
-            leading: isDesktop
-                ? IconButton(
-                    tooltip: _desktopSidebarOpen ? 'Tutup Sidebar' : 'Buka Sidebar',
-                    icon: Icon(
-                      _desktopSidebarOpen
-                          ? Icons.menu_open_rounded
-                          : Icons.menu_rounded,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _desktopSidebarOpen = !_desktopSidebarOpen;
-                      });
-                    },
-                  )
-                : null,
-            title: Row(
+          backgroundColor: AppTheme.bg,
+          body: SafeArea(
+            child: Column(
               children: [
-                Flexible(
-                  child: Text(
-                    chat.activeConversation?.title ?? 'AI Chat Studio',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                _buildTopNav(
+                  isDesktop: isDesktop,
+                  auth: auth,
+                  chat: chat,
                 ),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.success.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: AppTheme.success.withOpacity(0.35),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 6,
-                        height: 6,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppTheme.success,
-                            shape: BoxShape.circle,
-                          ),
+                Expanded(
+                  child: _activeTab == _WorkspaceTab.chat
+                      ? _buildChatView(
+                          isDesktop: isDesktop,
+                          auth: auth,
+                          chat: chat,
+                        )
+                      : _buildLibraryView(
+                          maxWidth: constraints.maxWidth,
+                          chat: chat,
                         ),
-                      ),
-                      SizedBox(width: 5),
-                      Text(
-                        'Online',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.success,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ],
             ),
-            actions: [
-              IconButton(
-                tooltip: 'Percakapan Baru',
-                icon: const Icon(Icons.add_comment_outlined),
-                onPressed: () => chat.createConversation(),
-              ),
-              IconButton(
-                tooltip: 'Muat Ulang Riwayat',
-                icon: const Icon(Icons.refresh_rounded),
-                onPressed: () => chat.loadConversations(),
-              ),
-              const SizedBox(width: 4),
-            ],
-            bottom: const PreferredSize(
-              preferredSize: Size.fromHeight(1),
-              child: Divider(height: 1, color: AppTheme.border),
-            ),
-          ),
-          drawer: isDesktop
-              ? null
-              : Drawer(child: _buildSidebar(closeDrawerOnTap: true)),
-          body: Row(
-            children: [
-              if (isDesktop && _desktopSidebarOpen)
-                DecoratedBox(
-                  decoration: const BoxDecoration(
-                    border: Border(right: BorderSide(color: AppTheme.border)),
-                  ),
-                  child: _buildSidebar(closeDrawerOnTap: false),
-                ),
-              Expanded(
-                child: Container(
-                  color: AppTheme.bg,
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: chat.isLoadingMessages
-                            ? const Center(child: CircularProgressIndicator())
-                            : chat.messages.isEmpty
-                                ? _buildWelcomeState(
-                                    isDesktop: isDesktop,
-                                    userName: auth.user?.name ?? '',
-                                    chat: chat,
-                                  )
-                                : Center(
-                                    child: ConstrainedBox(
-                                      constraints:
-                                          const BoxConstraints(maxWidth: 860),
-                                      child: ListView.builder(
-                                        controller: _scrollController,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 16,
-                                          horizontal: 6,
-                                        ),
-                                        itemCount: chat.messages.length,
-                                        itemBuilder: (context, index) {
-                                          final msg = chat.messages[index];
-                                          final isLast =
-                                              index == chat.messages.length - 1;
-                                          return MessageBubble(
-                                            message: msg,
-                                            streamingStatus:
-                                                isLast ? chat.statusText : null,
-                                            onRetry: isLast &&
-                                                    msg.isError &&
-                                                    msg.retryable
-                                                ? () => chat.retryLastMessage()
-                                                : null,
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                      ),
-                      ChatInput(
-                        enabled: true,
-                        isStreaming: chat.isStreaming,
-                        isDesktop: isDesktop,
-                        onSend: (text) => chat.sendMessage(text),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
         );
       },

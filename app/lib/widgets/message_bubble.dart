@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../core/theme.dart';
 import '../models/message.dart';
 
+/// Gaya Editorial Q&A (tanpa balon chat kiri/kanan seperti aplikasi chat klasik).
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final String? streamingStatus;
@@ -22,7 +23,7 @@ class MessageBubble extends StatelessWidget {
     Clipboard.setData(ClipboardData(text: text));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Teks disalin ke clipboard'),
+        content: const Text('Jawaban disalin ke clipboard'),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
         backgroundColor: AppTheme.card,
@@ -41,57 +42,63 @@ class MessageBubble extends StatelessWidget {
     final timeLabel = DateFormat('HH:mm').format(message.createdAt.toLocal());
 
     if (isUser) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      return Container(
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 18, bottom: 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppTheme.border),
+        ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: AppTheme.brandGradient,
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(18),
-                      topRight: Radius.circular(18),
-                      bottomLeft: Radius.circular(18),
-                      bottomRight: Radius.circular(5),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primary.withOpacity(0.22),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+            Container(
+              width: 3,
+              height: 24,
+              margin: const EdgeInsets.only(right: 12, top: 2),
+              decoration: BoxDecoration(
+                color: AppTheme.accentCyan,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      SelectableText(
-                        message.content,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14.5,
-                          height: 1.48,
+                      const Text(
+                        'ANDA',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                          color: AppTheme.accentCyan,
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(width: 8),
                       Text(
                         timeLabel,
                         style: const TextStyle(
-                          color: Colors.white70,
                           fontSize: 10.5,
+                          color: Color(0xFF6B7280),
                         ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  SelectableText(
+                    message.content,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -99,181 +106,172 @@ class MessageBubble extends StatelessWidget {
       );
     }
 
-    // Assistant bubble
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-      child: Row(
+    // Assistant editorial reading column
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(4, 10, 4, 18),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppTheme.border, width: 1),
+        ),
+      ),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 30,
-            height: 30,
-            margin: const EdgeInsets.only(top: 2),
-            decoration: BoxDecoration(
-              gradient: message.isError
-                  ? const LinearGradient(
-                      colors: [Color(0xFFEF4444), Color(0xFFF97316)],
-                    )
-                  : AppTheme.brandGradient,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              message.isError
-                  ? Icons.error_outline_rounded
-                  : Icons.auto_awesome_rounded,
-              color: Colors.white,
-              size: 16,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: message.isError
-                      ? const Color(0xFF7F1D1D).withOpacity(0.28)
-                      : AppTheme.card,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(5),
-                    topRight: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
-                    bottomRight: Radius.circular(18),
-                  ),
+                      ? const Color(0xFFEF4444).withOpacity(0.15)
+                      : AppTheme.primary.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: message.isError
                         ? const Color(0xFFF87171).withOpacity(0.4)
-                        : AppTheme.border,
+                        : AppTheme.primary.withOpacity(0.3),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (message.content.isEmpty && streamingStatus != null)
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppTheme.accentCyan,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            streamingStatus!,
-                            style: const TextStyle(
-                              color: AppTheme.textMuted,
-                              fontSize: 13.5,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      MarkdownBody(
-                        data: message.content,
-                        selectable: true,
-                        styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-                          p: const TextStyle(
-                            color: AppTheme.textPrimary,
-                            fontSize: 14.5,
-                            height: 1.55,
-                          ),
-                          listBullet: const TextStyle(
-                            color: AppTheme.accentCyan,
-                          ),
-                          strong: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          code: const TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 13,
-                            backgroundColor: Color(0xFF0E121B),
-                            color: AppTheme.accentCyan,
-                          ),
-                          codeblockPadding: const EdgeInsets.all(12),
-                          codeblockDecoration: BoxDecoration(
-                            color: const Color(0xFF0B0E16),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppTheme.border),
-                          ),
-                        ),
+                    Icon(
+                      message.isError
+                          ? Icons.error_outline_rounded
+                          : Icons.auto_awesome_rounded,
+                      size: 13,
+                      color: message.isError
+                          ? const Color(0xFFFCA5A5)
+                          : AppTheme.accentCyan,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      message.isError ? 'KENDALA' : 'JAWABAN AI',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.9,
+                        color: message.isError
+                            ? const Color(0xFFFCA5A5)
+                            : AppTheme.accentCyan,
                       ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          timeLabel,
-                          style: const TextStyle(
-                            color: Color(0xFF6B7280),
-                            fontSize: 10.5,
-                          ),
-                        ),
-                        if (message.content.isNotEmpty) ...[
-                          const SizedBox(width: 10),
-                          InkWell(
-                            borderRadius: BorderRadius.circular(6),
-                            onTap: () => _copy(context, message.content),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.copy_rounded,
-                                    size: 13,
-                                    color: AppTheme.textMuted,
-                                  ),
-                                  SizedBox(width: 4),
-                                  Text(
-                                    'Salin',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: AppTheme.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                        if (message.isError &&
-                            message.retryable &&
-                            onRetry != null) ...[
-                          const SizedBox(width: 10),
-                          TextButton.icon(
-                            onPressed: onRetry,
-                            icon: const Icon(Icons.refresh_rounded, size: 15),
-                            label: const Text('Coba Lagi'),
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                          ),
-                        ],
-                      ],
                     ),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(width: 10),
+              Text(
+                timeLabel,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+              const Spacer(),
+              if (message.content.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () => _copy(context, message.content),
+                  icon: const Icon(Icons.copy_rounded, size: 14),
+                  label: const Text('Salin'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.textMuted,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
           ),
+          const SizedBox(height: 12),
+          if (message.content.isEmpty && streamingStatus != null)
+            Row(
+              children: [
+                const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppTheme.accentCyan,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  streamingStatus!,
+                  style: const TextStyle(
+                    color: AppTheme.textMuted,
+                    fontSize: 14,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ],
+            )
+          else
+            MarkdownBody(
+              data: message.content,
+              selectable: true,
+              styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+                p: const TextStyle(
+                  color: Color(0xFFE5E7EB),
+                  fontSize: 15,
+                  height: 1.65,
+                ),
+                h1: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                ),
+                h2: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+                h3: const TextStyle(
+                  color: AppTheme.textPrimary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+                listBullet: const TextStyle(color: AppTheme.accentCyan),
+                strong: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+                blockquoteDecoration: const BoxDecoration(
+                  color: AppTheme.surface,
+                  border: Border(
+                    left: BorderSide(color: AppTheme.accentCyan, width: 3),
+                  ),
+                ),
+                code: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 13,
+                  backgroundColor: Color(0xFF0E1320),
+                  color: AppTheme.accentCyan,
+                ),
+                codeblockPadding: const EdgeInsets.all(14),
+                codeblockDecoration: BoxDecoration(
+                  color: const Color(0xFF0E1320),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.border),
+                ),
+              ),
+            ),
+          if (message.isError && message.retryable && onRetry != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Coba Lagi'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.accentCyan,
+                side: BorderSide(color: AppTheme.accentCyan.withOpacity(0.5)),
+              ),
+            ),
+          ],
         ],
       ),
     );

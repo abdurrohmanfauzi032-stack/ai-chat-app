@@ -36,6 +36,16 @@ app.add_middleware(
 )
 
 
+@app.get("/", tags=["Health"])
+def root() -> dict[str, str]:
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "docs": "/docs",
+        "health": "/health",
+    }
+
+
 @app.get("/health", tags=["Health"])
 def health() -> dict[str, str]:
     return {"status": "ok", "service": settings.app_name}

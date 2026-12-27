@@ -1,11 +1,13 @@
 # Dokumentasi API
 
-Base URL default lokal: `http://localhost:8000`
+Base URL produksi: `https://ai-chat-app.ethiodeploy.app`  
+Base URL lokal: `http://localhost:8000`
 
 ## Daftar Endpoint
 
 | Method | Endpoint | Auth | Fungsi |
 | --- | --- | --- | --- |
+| `GET` | `/` | Tidak | Status server & tautan docs/health |
 | `GET` | `/health` | Tidak | Cek status server |
 | `POST` | `/auth/register` | Tidak | Registrasi akun baru |
 | `POST` | `/auth/login` | Tidak | Login & kembalikan JWT |

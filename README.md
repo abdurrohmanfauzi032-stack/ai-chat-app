@@ -116,6 +116,6 @@ docker compose up --build
    flutter build apk --release
    flutter build windows --release
    ```
-6. Saat pertama kali dijalankan, Anda dapat mengatur **URL Backend** melalui tombol Pengaturan (default: `http://localhost:8000` di Windows atau `http://10.0.2.2:8000` di emulator Android).
+6. Saat pertama kali dijalankan, aplikasi otomatis terhubung ke backend **`https://ai-chat-app.ethiodeploy.app`** (bisa diubah melalui menu **Pengaturan Server**).
 
 > **Catatan Android Release:** Pastikan izin `android.permission.INTERNET` sudah tercantum di `app/android/app/src/main/AndroidManifest.xml`.

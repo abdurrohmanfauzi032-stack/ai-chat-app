@@ -44,4 +44,4 @@
 3. **Context Window:** Backend mengambil 20 pesan terbaru (`ORDER BY created_at DESC LIMIT 20`), lalu membalik urutannya ke kronologis sebelum dikirim ke Gemini.
 4. **Auto-Title:** Jika judul percakapan masih default (`Percakapan Baru`), pesan pertama user dipotong rapi untuk dijadikan judul otomatis.
 5. **Streaming SSE:** Backend meneruskan potongan jawaban dari Gemini melalui Server-Sent Events sehingga respons terasa cepat dan interaktif.
-6. **Layout Responsif:** `LayoutBuilder` menampilkan sidebar tetap yang bisa ditutup/dibuka di desktop (≥ 768px) dan `Drawer` di mobile (< 768px).
+6. **Layout Responsif:** `LayoutBuilder` menyesuaikan navigasi atas (`Obrolan` | `Riwayat`), lebar kolom baca pesan, dan jumlah kolom grid riwayat (3 kolom desktop, 2 tablet, 1 mobile).

@@ -59,7 +59,7 @@ class MessageBubble extends StatelessWidget {
               height: 24,
               margin: const EdgeInsets.only(right: 12, top: 2),
               decoration: BoxDecoration(
-                color: AppTheme.accentCyan,
+                color: const Color(0xFF4B5563),
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -75,7 +75,7 @@ class MessageBubble extends StatelessWidget {
                           fontSize: 10.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 1.0,
-                          color: AppTheme.accentCyan,
+                          color: AppTheme.textMuted,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -125,13 +125,13 @@ class MessageBubble extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: message.isError
-                      ? const Color(0xFFEF4444).withOpacity(0.15)
-                      : AppTheme.primary.withOpacity(0.15),
+                      ? const Color(0xFFEF4444).withOpacity(0.12)
+                      : AppTheme.surface,
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: message.isError
-                        ? const Color(0xFFF87171).withOpacity(0.4)
-                        : AppTheme.primary.withOpacity(0.3),
+                        ? const Color(0xFFF87171).withOpacity(0.35)
+                        : AppTheme.border,
                   ),
                 ),
                 child: Row(
@@ -144,7 +144,7 @@ class MessageBubble extends StatelessWidget {
                       size: 13,
                       color: message.isError
                           ? const Color(0xFFFCA5A5)
-                          : AppTheme.accentCyan,
+                          : AppTheme.textMuted,
                     ),
                     const SizedBox(width: 5),
                     Text(
@@ -155,7 +155,7 @@ class MessageBubble extends StatelessWidget {
                         letterSpacing: 0.9,
                         color: message.isError
                             ? const Color(0xFFFCA5A5)
-                            : AppTheme.accentCyan,
+                            : const Color(0xFFD1D5DB),
                       ),
                     ),
                   ],
@@ -196,7 +196,7 @@ class MessageBubble extends StatelessWidget {
                   height: 15,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppTheme.accentCyan,
+                    color: AppTheme.textMuted,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -235,7 +235,7 @@ class MessageBubble extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
-                listBullet: const TextStyle(color: AppTheme.accentCyan),
+                listBullet: const TextStyle(color: Color(0xFFD1D5DB)),
                 strong: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
@@ -243,18 +243,18 @@ class MessageBubble extends StatelessWidget {
                 blockquoteDecoration: const BoxDecoration(
                   color: AppTheme.surface,
                   border: Border(
-                    left: BorderSide(color: AppTheme.accentCyan, width: 3),
+                    left: BorderSide(color: Color(0xFF4B5563), width: 3),
                   ),
                 ),
                 code: const TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 13,
-                  backgroundColor: Color(0xFF0E1320),
-                  color: AppTheme.accentCyan,
+                  backgroundColor: Color(0xFF1A1F2B),
+                  color: Color(0xFFE5E7EB),
                 ),
                 codeblockPadding: const EdgeInsets.all(14),
                 codeblockDecoration: BoxDecoration(
-                  color: const Color(0xFF0E1320),
+                  color: const Color(0xFF121620),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AppTheme.border),
                 ),
@@ -267,8 +267,8 @@ class MessageBubble extends StatelessWidget {
               icon: const Icon(Icons.refresh_rounded, size: 16),
               label: const Text('Coba Lagi'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.accentCyan,
-                side: BorderSide(color: AppTheme.accentCyan.withOpacity(0.5)),
+                foregroundColor: AppTheme.textPrimary,
+                side: const BorderSide(color: AppTheme.border),
               ),
             ),
           ],

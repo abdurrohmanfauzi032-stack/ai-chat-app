@@ -71,17 +71,15 @@ class _ChatInputState extends State<ChatInput> {
         borderRadius: BorderRadius.circular(widget.isHeroMode ? 18 : 16),
         border: Border.all(
           color: _hasFocus
-              ? AppTheme.accentCyan.withOpacity(0.75)
+              ? const Color(0xFF6B7280)
               : AppTheme.border,
-          width: _hasFocus ? 1.4 : 1,
+          width: _hasFocus ? 1.2 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: _hasFocus
-                ? AppTheme.accentCyan.withOpacity(0.12)
-                : Colors.black.withOpacity(0.28),
-            blurRadius: widget.isHeroMode ? 28 : 14,
-            offset: const Offset(0, 6),
+            color: Colors.black.withOpacity(0.22),
+            blurRadius: widget.isHeroMode ? 24 : 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -134,8 +132,8 @@ class _ChatInputState extends State<ChatInput> {
               child: FilledButton.icon(
                 onPressed: canSend ? _submit : null,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.accentCyan,
-                  foregroundColor: const Color(0xFF0A0D14),
+                  backgroundColor: const Color(0xFFE5E7EB),
+                  foregroundColor: const Color(0xFF111827),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(11),
@@ -147,7 +145,7 @@ class _ChatInputState extends State<ChatInput> {
                         height: 15,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Color(0xFF0A0D14),
+                          color: Color(0xFF111827),
                         ),
                       )
                     : const Icon(Icons.arrow_forward_rounded, size: 18),

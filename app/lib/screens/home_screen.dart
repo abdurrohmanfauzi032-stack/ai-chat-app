@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme.dart';
 import '../models/conversation.dart';
 import '../providers/auth_provider.dart';
 import '../providers/chat_provider.dart';
@@ -20,6 +21,29 @@ class _HomeScreenState extends State<HomeScreen> {
   final _scrollController = ScrollController();
   bool _desktopSidebarOpen = true;
   int _lastMessageCount = 0;
+
+  static const _suggestions = [
+    (
+      icon: Icons.lightbulb_outline_rounded,
+      title: 'Jelaskan konsep',
+      prompt: 'Jelaskan perbedaan REST API dan SSE secara sederhana',
+    ),
+    (
+      icon: Icons.code_rounded,
+      title: 'Bantu ngoding',
+      prompt: 'Buat contoh endpoint FastAPI CRUD sederhana dengan Python',
+    ),
+    (
+      icon: Icons.school_outlined,
+      title: 'Ringkas materi',
+      prompt: 'Berikan ringkasan materi PostgreSQL dan relasi foreign key',
+    ),
+    (
+      icon: Icons.edit_note_rounded,
+      title: 'Susun ide',
+      prompt: 'Bantu buatkan 3 poin kesimpulan laporan tugas aplikasi AI Chat',
+    ),
+  ];
 
   @override
   void initState() {
@@ -143,8 +167,139 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildWelcomeState({
+    required bool isDesktop,
+    required String userName,
+    required ChatProvider chat,
+  }) {
+    final firstName = userName.trim().split(' ').first;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 740),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  gradient: AppTheme.brandGradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.primary.withOpacity(0.35),
+                      blurRadius: 28,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 32,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Halo, ${firstName.isEmpty ? 'Selamat Datang' : firstName}!',
+                style: TextStyle(
+                  fontSize: isDesktop ? 28 : 23,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.textPrimary,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Ada yang bisa saya bantu hari ini? Semua sesi tersimpan otomatis di Neon PostgreSQL.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.textMuted,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 28),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                alignment: WrapAlignment.center,
+                children: _suggestions.map((item) {
+                  return SizedBox(
+                    width: isDesktop ? 340 : double.infinity,
+                    child: Material(
+                      color: AppTheme.card,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => chat.sendMessage(item.prompt),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppTheme.border),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primary.withOpacity(0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Icon(
+                                  item.icon,
+                                  size: 18,
+                                  color: AppTheme.accentCyan,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.title,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppTheme.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      item.prompt,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppTheme.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     final chat = context.watch<ChatProvider>();
 
     if (chat.messages.length != _lastMessageCount || chat.isStreaming) {
@@ -154,14 +309,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= 768;
+        final isDesktop = constraints.maxWidth >= 820;
 
         return Scaffold(
           appBar: AppBar(
             leading: isDesktop
                 ? IconButton(
                     tooltip: _desktopSidebarOpen ? 'Tutup Sidebar' : 'Buka Sidebar',
-                    icon: const Icon(Icons.menu),
+                    icon: Icon(
+                      _desktopSidebarOpen
+                          ? Icons.menu_open_rounded
+                          : Icons.menu_rounded,
+                    ),
                     onPressed: () {
                       setState(() {
                         _desktopSidebarOpen = !_desktopSidebarOpen;
@@ -169,9 +328,53 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   )
                 : null,
-            title: Text(
-              chat.activeConversation?.title ?? 'AI Chat',
-              overflow: TextOverflow.ellipsis,
+            title: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    chat.activeConversation?.title ?? 'AI Chat Studio',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.success.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppTheme.success.withOpacity(0.35),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 6,
+                        height: 6,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppTheme.success,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'Online',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.success,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
             actions: [
               IconButton(
@@ -181,84 +384,80 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               IconButton(
                 tooltip: 'Muat Ulang Riwayat',
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Icons.refresh_rounded),
                 onPressed: () => chat.loadConversations(),
               ),
+              const SizedBox(width: 4),
             ],
+            bottom: const PreferredSize(
+              preferredSize: Size.fromHeight(1),
+              child: Divider(height: 1, color: AppTheme.border),
+            ),
           ),
-          drawer: isDesktop ? null : Drawer(child: _buildSidebar(closeDrawerOnTap: true)),
+          drawer: isDesktop
+              ? null
+              : Drawer(child: _buildSidebar(closeDrawerOnTap: true)),
           body: Row(
             children: [
               if (isDesktop && _desktopSidebarOpen)
                 DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border(
-                      right: BorderSide(color: Colors.white.withOpacity(0.06)),
-                    ),
+                  decoration: const BoxDecoration(
+                    border: Border(right: BorderSide(color: AppTheme.border)),
                   ),
                   child: _buildSidebar(closeDrawerOnTap: false),
                 ),
               Expanded(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: chat.isLoadingMessages
-                          ? const Center(child: CircularProgressIndicator())
-                          : chat.messages.isEmpty
-                              ? Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(24),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.auto_awesome,
-                                          size: 48,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .primary
-                                              .withOpacity(0.8),
+                child: Container(
+                  color: AppTheme.bg,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: chat.isLoadingMessages
+                            ? const Center(child: CircularProgressIndicator())
+                            : chat.messages.isEmpty
+                                ? _buildWelcomeState(
+                                    isDesktop: isDesktop,
+                                    userName: auth.user?.name ?? '',
+                                    chat: chat,
+                                  )
+                                : Center(
+                                    child: ConstrainedBox(
+                                      constraints:
+                                          const BoxConstraints(maxWidth: 860),
+                                      child: ListView.builder(
+                                        controller: _scrollController,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 16,
+                                          horizontal: 6,
                                         ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          'Mulai Percakapan',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleLarge,
-                                        ),
-                                        const SizedBox(height: 6),
-                                        const Text(
-                                          'Tanyakan apa saja. Semua sesi Anda tersimpan aman di database backend.',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(color: Colors.white54),
-                                        ),
-                                      ],
+                                        itemCount: chat.messages.length,
+                                        itemBuilder: (context, index) {
+                                          final msg = chat.messages[index];
+                                          final isLast =
+                                              index == chat.messages.length - 1;
+                                          return MessageBubble(
+                                            message: msg,
+                                            streamingStatus:
+                                                isLast ? chat.statusText : null,
+                                            onRetry: isLast &&
+                                                    msg.isError &&
+                                                    msg.retryable
+                                                ? () => chat.retryLastMessage()
+                                                : null,
+                                          );
+                                        },
+                                      ),
                                     ),
                                   ),
-                                )
-                              : ListView.builder(
-                                  controller: _scrollController,
-                                  padding: const EdgeInsets.symmetric(vertical: 12),
-                                  itemCount: chat.messages.length,
-                                  itemBuilder: (context, index) {
-                                    final msg = chat.messages[index];
-                                    final isLast = index == chat.messages.length - 1;
-                                    return MessageBubble(
-                                      message: msg,
-                                      streamingStatus: isLast ? chat.statusText : null,
-                                      onRetry: isLast && msg.isError && msg.retryable
-                                          ? () => chat.retryLastMessage()
-                                          : null,
-                                    );
-                                  },
-                                ),
-                    ),
-                    ChatInput(
-                      enabled: true,
-                      isStreaming: chat.isStreaming,
-                      onSend: (text) => chat.sendMessage(text),
-                    ),
-                  ],
+                      ),
+                      ChatInput(
+                        enabled: true,
+                        isStreaming: chat.isStreaming,
+                        isDesktop: isDesktop,
+                        onSend: (text) => chat.sendMessage(text),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

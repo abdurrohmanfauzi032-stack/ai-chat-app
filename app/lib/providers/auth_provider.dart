@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/api_client.dart';
+import '../core/config.dart';
 import '../core/storage.dart';
 import '../models/user.dart';
 
@@ -14,7 +15,7 @@ class AuthProvider extends ChangeNotifier {
   UserModel? user;
 
   AuthProvider() {
-    api = ApiClient(baseUrl: 'http://localhost:8000');
+    api = ApiClient(baseUrl: AppConfig.defaultBackendUrl);
   }
 
   bool get isAuthenticated => user != null && api.token != null;

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class AppTheme {
   AppTheme._();
 
-  // Palet warna modern Obsidian + Indigo/Violet/Cyan
+  // App color palette
   static const Color bg = Color(0xFF0A0D14);
   static const Color sidebar = Color(0xFF10141F);
   static const Color surface = Color(0xFF141926);

@@ -359,7 +359,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // Center-stage hero composer when empty (Perplexity / Raycast style)
+    // Initial prompt input when there are no messages yet
     if (chat.messages.isEmpty) {
       final firstName = (auth.user?.name ?? '').trim().split(' ').first;
       return Center(
@@ -382,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Tampilan baru fokus dokumen • Jawaban streaming Gemini & tersimpan di Neon PostgreSQL',
+                  'Ajukan pertanyaan untuk memulai percakapan baru.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13.5,
@@ -427,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // Active editorial Q&A thread
+    // Conversation messages
     return Column(
       children: [
         // Active session sub-header bar

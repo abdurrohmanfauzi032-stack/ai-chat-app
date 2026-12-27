@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../core/theme.dart';
 import '../models/message.dart';
 
-/// Gaya Editorial Q&A (tanpa balon chat kiri/kanan seperti aplikasi chat klasik).
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final String? streamingStatus;
@@ -106,7 +105,7 @@ class MessageBubble extends StatelessWidget {
       );
     }
 
-    // Assistant editorial reading column
+    // Assistant message
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
